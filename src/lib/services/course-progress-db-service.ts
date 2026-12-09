@@ -810,15 +810,23 @@ export async function saveResumeCheckpointDb(
       : checkpoint.contentStepIndex + 1,
   );
 
-  // Access gate already resolved batchId — skip an extra users round-trip.
-  const resolvedBatchId = params.batchId?.trim() || "";
-  if (!resolvedBatchId) {
+  // Reuse any existing user+module progress row so autosave never spawns a
+  // duplicate row under a second batch_id for multi-batch learners.
+  const requestedBatchId = params.batchId?.trim() || "";
+  if (!requestedBatchId) {
     return {
       ok: false,
       checkpoint: null,
       message: "Progress could not be saved without a batch context.",
     };
   }
+  const existingForModule = await getProgressRow(
+    sql,
+    params.userEmail,
+    params.moduleId,
+    requestedBatchId,
+  );
+  const resolvedBatchId = existingForModule?.batch_id || requestedBatchId;
 
   const rows = await sql`
     INSERT INTO course_progress (

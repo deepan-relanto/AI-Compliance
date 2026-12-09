@@ -512,7 +512,7 @@ export function MonitoringPanel({
                   <tbody>
                     {sortedRecords.map((record, i) => (
                       <tr
-                        key={`${record.username}-${record.moduleId}`}
+                        key={`${record.username}-${record.moduleId}-${record.batchId}`}
                         className={`border-b border-zinc-50 transition-colors hover:bg-zinc-50/50 ${
                           i === sortedRecords.length - 1 ? "border-0" : ""
                         }`}

@@ -15,7 +15,6 @@ export async function POST(req: NextRequest) {
       userEmail,
       moduleId,
       moduleTitle,
-      batchId,
       totalSlides,
       checkpoint: rawCheckpoint,
     } = body;
@@ -46,7 +45,7 @@ export async function POST(req: NextRequest) {
       userEmail: access.email,
       moduleId,
       moduleTitle,
-      batchId: typeof batchId === "string" ? batchId : access.batchId,
+      batchId: access.batchId,
       totalSlides:
         typeof totalSlides === "number" && totalSlides > 0 ? totalSlides : 1,
       checkpoint,

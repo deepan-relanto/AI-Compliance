@@ -25,7 +25,6 @@ export async function POST(
       optionIds,
       userEmail,
       moduleTitle,
-      batchId,
       totalSlides,
     } = body;
 
@@ -67,12 +66,12 @@ export async function POST(
       ? validateCourseMcqAnswerDb
       : validateComplianceMcqAnswerDb;
 
-    // Ignore client assignedMcqCount — server derives totals from DB.
+    // Ignore client batchId & assignedMcqCount — server resolves both from DB.
     const result = await validateMcq(sql, {
       userEmail: access.email,
       moduleId,
       moduleTitle,
-      batchId: batchId || access.batchId,
+      batchId: access.batchId,
       totalSlides: totalSlides ?? 1,
       questionId,
       optionId: typeof optionId === "string" ? optionId : undefined,
