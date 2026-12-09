@@ -7,7 +7,7 @@ import { emailsMatch, normalizeEmail } from "@/lib/training-link";
 import { m as motion, LazyMotion, domAnimation } from "@/lib/motion";
 import { signIn, signOut, useSession } from "next-auth/react";
 import { ShieldCheck } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 function MicrosoftIcon({ className }: { className?: string }) {
@@ -39,6 +39,7 @@ type AuthStatus = {
 };
 
 export function LoginForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, status: sessionStatus } = useSession();
   const [loading, setLoading] = useState(false);
@@ -88,6 +89,17 @@ export function LoginForm() {
     };
   }, []);
 
+  // Auth.js can leave ?error=Configuration after a cold-start blip even when
+  // Microsoft sign-in is actually configured — clear the sticky false alarm.
+  useEffect(() => {
+    if (!authStatus?.configured) return;
+    if (searchParams.get("error") !== "Configuration") return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("error");
+    const qs = params.toString();
+    router.replace(qs ? `/login?${qs}` : "/login");
+  }, [authStatus?.configured, searchParams, router]);
+
   const errorCode = searchParams.get("error");
   const authConfigured = authStatus?.configured ?? false;
   const callbackUrl = authStatus?.callbackUrl ?? "";
@@ -101,10 +113,13 @@ export function LoginForm() {
         "Add AUTH_SECRET and Azure AD keys to .env, then restart npm run dev."
       : "";
 
+  const staleConfigurationError =
+    authConfigured && errorCode === "Configuration";
+
   const error =
     !statusLoading && !authConfigured
       ? setupMessage
-      : errorCode != null
+      : errorCode != null && !staleConfigurationError
         ? (ERROR_MESSAGES[errorCode] ?? ERROR_MESSAGES.Default)
         : "";
 
